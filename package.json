@@ -1,0 +1,14 @@
+{
+	"name": "fair-witness",
+	"version": "0.1.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "node tools/build.mjs",
+		"test": "node tools/test.mjs",
+		"verify": "node tools/verify.mjs"
+	},
+	"devDependencies": {
+		"luau-web": "1.5.1"
+	}
+}

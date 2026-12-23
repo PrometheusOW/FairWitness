@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.test-output/
+dist/
+output/
+.data/
+.env
+.env.*
+*.local
+*.bak

@@ -1,0 +1,21 @@
+check("A hot install remains dormant until a deliberate press of the status key",function()
+    local h=fakeHost() h.uptime=600000 h.ticks=12000 h.start()
+    eq(h.sim.mode,"Standby") eq(h.contact,0) eq(#h.notices,0)
+    h.punch() h.tick("6") h.ko() h.tick("7")
+    eq(next(h.calls),nil) eq(#h.writes,0) eq(h.contact,0)
+    h.incident=-1 h.stars=0 h.tick("0")
+    eq(h.sim.mode,"Free roam") eq(h.contact,1) eq(#h.writes,0)
+    eq(h.current.title,"Fair Witness  /  Status")
+end)
+check("Missing uptime data defaults to standby",function()
+    local h=fakeHost() h.v.stats=nil h.start()
+    eq(next(h.calls),nil) eq(h.contact,0)
+    h.tick("0") eq(h.sim.mode,"Free roam")
+end)
+check("An early status key press from the installation frame is ignored",function()
+    local h=fakeHost() h.uptime=62000
+    local actual=h.v.input.just_pressed
+    h.v.input.just_pressed=function(k) return k=="0" end
+    h.start() h.v.input.just_pressed=actual h.tick()
+    eq(h.sim.mode,"Standby") eq(next(h.calls),nil)
+end)
