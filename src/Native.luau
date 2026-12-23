@@ -3,6 +3,12 @@ local spec = {
     ped = {"PLAYER::PLAYER_PED_ID", "->h"},
     pid = {"PLAYER::GET_PLAYER_INDEX", "->i32"},
     control = {"PLAYER::IS_PLAYER_CONTROL_ON", "i32->b"},
+    playing = {"PLAYER::IS_PLAYER_PLAYING", "i32->b"},
+    localPed = {"PLAYER::GET_PLAYER_PED", "i32->h"},
+    isPlayer = {"PED::IS_PED_A_PLAYER", "h->b"},
+    gameplayCam = {"CAMERA::IS_GAMEPLAY_CAM_RENDERING", "->b"},
+    faded = {"CAMERA::IS_SCREEN_FADED_OUT", "->b"},
+    teleport = {"PLAYER::IS_PLAYER_TELEPORT_ACTIVE", "->b"},
     cutscene = {"ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b"},
     clock = {"MISC::GET_GAME_TIMER", "->i32"},
     partner = {"PLAYER::_GET_PARTNER_PED", "->h"},
@@ -107,6 +113,19 @@ function Native.new(v)
     end
     function n.live(h)
         return n.valid(h) and n.call("exists",h) == true
+    end
+    -- On VISE 0.9.7 the control bit can stay false even while walking.
+    -- In that case require independent confirmation of both player and camera.
+    -- Missing or contradictory readings leave intervention paused.
+    function n.controlState(pid,player)
+        local bit=n.call("control",pid)
+        if bit==true then return "normal" end
+        if bit==false and n.call("playing",pid)==true and n.call("localPed",pid)==player
+            and n.call("isPlayer",player)==true and n.call("gameplayCam")==true
+            and n.call("faded")==false and n.call("teleport")==false then
+            return "player + camera"
+        end
+        return nil
     end
     -- The nearby-peds native returns a borrowed script array. Copy the native
     -- result immediately, never keep its address or dereference a handle.

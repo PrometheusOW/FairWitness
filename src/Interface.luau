@@ -78,6 +78,12 @@ function Interface:show(notice,keys,now)
     end
     local seconds=if prompt then (if tag=="confirm" then 4 else 8) else 4
     self.expires=now+seconds
+    -- A direct reply gets its own short subtitle, independent of the
+    -- priority and lifetime of an interview, warning or surrender prompt.
+    if tag=="reply" then
+        local id=invoke(self.sub.show,title.." / "..body,seconds*1000)
+        if type(id)=="number" and id>0 then self.subtitle=id return end
+    end
     if invoke(self.g.available) then
         local id=invoke(self.g.notice,if prompt then "choice" else "tip",title,body,nil,seconds,if prompt then prompt[1] else nil)
         if type(id)=="number" and id>0 then
@@ -91,6 +97,7 @@ function Interface:show(notice,keys,now)
         for i,k in ipairs(prompt[2]) do table.insert(choices,keys[k].." "..prompt[1][i]) end
         body=body.."  "..table.concat(choices,"  ")
     end
+    if tag=="reply" then self.fallback=true return end
     local subtitle=invoke(self.sub.show,title.." / "..body,seconds*1000)
     if type(subtitle)=="number" and subtitle>0 then self.subtitle=subtitle else self.fallback=true end
 end

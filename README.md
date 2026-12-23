@@ -2,9 +2,9 @@
 
 # Fair Witness
 
-[Download the mod](https://github.com/PrometheusOW/FairWitness/releases/latest) · [Player checks](PLAYTEST.md) · [Source and testing](https://github.com/PrometheusOW/FairWitness/blob/main/DEVELOPMENT.md)
+[Download FairWitness-0.1.2.zip](https://github.com/PrometheusOW/FairWitness/releases/download/v0.1.2/FairWitness-0.1.2.zip) · [Latest release](https://github.com/PrometheusOW/FairWitness/releases/latest) · [Player checks](PLAYTEST.md) · [Source and testing](https://github.com/PrometheusOW/FairWitness/blob/main/DEVELOPMENT.md)
 
-**Experimental story-mode mod • v0.1.1 • GTA VI build 1.0.2.1 • VISE 0.9.7**
+**Experimental story-mode mod • v0.1.2 • GTA VI build 1.0.2.1 • VISE 0.9.7**
 
 If a stranger punches you and you knock them down, back away and let the scene settle. An officer who saw the fight can accept your defense immediately. If a patrol arrives late, choose **Explain** or **Ask a witness**. The officer can give a warning for a minor fight with no corroboration. An unconfirmed shooting stays open.
 
@@ -12,13 +12,15 @@ Fair Witness leaves police difficulty settings alone. Police speed, accuracy, pu
 
 ## Start here
 
-Use the existing VISE setup in offline story free roam. The only required mod file is `scripts/FairWitness.luau`. If it is already in your VISE scripts folder, do not install a second copy. Otherwise, with the game closed, copy that one file into the existing scripts folder. Start the game as usual, wait until you can walk around and press **0**.
+Download **FairWitness-0.1.2.zip** from the release assets. The GitHub source archives are for developers. Close the game and copy `scripts/FairWitness.luau` from the ZIP into your existing VISE scripts folder. If upgrading, save any custom settings outside the scripts folder and replace the old file. Keep only one copy in the scripts folder. Start offline story mode, wait until you can walk around and press **0**.
 
-If VISE picks up the file while the game is already running, it starts in standby. Press **0** once in free roam to activate it, or let it start on the next launch. Standby performs no game scans or police actions.
+If VISE picks up the file while the game is already running, it starts in standby. Tap **0** for a status check in free roam. **6** also activates it and makes an in-game 911 request. Standby performs no game scans or police actions.
 
 Use the **top number row**. Fair Witness leaves the function keys to VODKA. Number shortcuts are ignored while you hold U, O, Alt, Ctrl or Shift, so you can still adjust trigger pressure.
 
-The ready notice and **Free roam** status are the first live checks. No external overlay is required. The mod pauses during missions, cutscenes, loading, character switches and loss of player control. It skips a scene if it cannot read the necessary game data. Use this build only with its intended single-player runtime.
+Look near the bottom of the screen for **Fair Witness / Status** with **Free roam** and a nearby count. You can tap **6** immediately afterwards. A **911** reply saying **No unit sent** means the key worked and the mod found neither a threat nor an available patrol. Calls have a 12-second cooldown. No external overlay is required.
+
+If nothing appears, look for `Fair Witness: status /` or `Fair Witness: call /` in `vise.log`. Those lines give the result and the display method. The script pauses intervention during missions, cutscenes, loading, player changes and unconfirmed gameplay. While loading, outside story mode or without the native bridge, it only logs the reason. Return to offline free roam and press the key again.
 
 | Action | Keyboard | Controller |
 |---|---|---|
@@ -26,7 +28,7 @@ The ready notice and **Free roam** status are the first live checks. No external
 | Explain, apologize or request surrender, according to the prompt | **7** | Hold View/Back + D-pad Right |
 | Ask a witness | **8** | Hold View/Back + D-pad Left |
 | Decline, walk away or cancel | **9** | Hold View/Back + D-pad Down |
-| Check mode, nearby people, skipped actions and unavailable functions | **0** | Keyboard only |
+| Check mode, nearby people and any skipped actions or missing functions | **0** | Keyboard only |
 
 You can also select an answer on a game prompt. **Questioning is voluntary.** Only the separate surrender prompt can request hands up. Confirm within four seconds while the same officer is nearby and can see you. This may lead to arrest. Declining a question doesn't cancel a wanted level. The game can still arrest you independently.
 
@@ -63,4 +65,4 @@ The options are at the top of the installed `FairWitness.luau` file. Close the g
 
 ## Verification
 
-The packaged script passed offline checks using a simulated VISE host. All required native names appear in the 1.0.2.1 profile. **Live police outcomes still need playtesting.** Start with [the short playtest guide](PLAYTEST.md).
+In a live VODKA session, **0** showed the free-roam status and **6** returned a 911 reply and a cooldown on a second call. The script passed 115 automated checks, and all 73 native names appear in the 1.0.2.1 profile. **Live police intervention and complaint corrections still need playtesting.** Start with [the short playtest guide](PLAYTEST.md).

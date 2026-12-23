@@ -25,9 +25,13 @@ node tools/test.mjs $installedScript
 ./tools/status.ps1 -ViseRoot $vise
 ```
 
-The read-only status command compares the current script with the workspace build, checks profile names and summarizes recent Fair Witness log messages. The log describes the last observed state and may outlast a game session.
+The read-only status command compares the current script with the workspace build, checks profile names and summarizes recent Fair Witness log messages. It shows the first successful scene and the latest status and 911 replies since the last reload. A subtitle or tip means VISE returned a handle. Only a visual check confirms the player saw the message. The log describes the last observed state and may outlast a game session.
 
 The comparison expects an unmodified file. Custom settings in the installed copy will make the byte comparison fail. The profile check confirms availability by name. It cannot certify native behavior, arguments or effects. Run `./tools/package.ps1` to repeat the offline tests and build the ZIP. Supplying `-ProfileFile $profileFile` also checks names in the local profile.
+
+## Control checks on VISE 0.9.7
+
+On build 1.0.2.1 the control flag can remain false while the player walks in story free roam. If that bit is false, Fair Witness requires an active player, a matching local player handle, a player-controlled character, a rendering gameplay camera, a visible screen and no teleport in progress. A missing result keeps the mod paused. The checks for loading, missions, character changes, cutscenes, death, incapacitation and networked players still apply. The secondary checks are a proxy for gameplay and may miss a scripted loss of control outside a mission.
 
 ## Code map
 

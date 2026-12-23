@@ -7,6 +7,8 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
     end
     local n=Native.new(v)
     local ui=Interface.new(v,cfg)
+    local replyUI=Interface.new(v,cfg)
+    local replyNotice=nil
     local key="fw1_"..cfg.saveSlot..(cfg.observeOnly and "_trial" or "")
     local ok,saved=pcall(v.storage.get,key)
     local memory=Memory.new(cfg,if ok then saved else nil)
@@ -25,7 +27,7 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
     local pending,shot,queue,notice=nil,false,{},nil
     local pendingToggle,resetRecords=false,false
     local followup=nil
-    local inputNames={"call","explain","witness","leave","status"}
+    local inputNames={"status","call","explain","witness","leave"}
     local pads={call="DPAD_UP",explain="DPAD_RIGHT",witness="DPAD_LEFT",leave="DPAD_DOWN"}
     local keys=cfg.keys
     local function flush()
@@ -37,6 +39,8 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
     end
     local function reset(reason)
         ui:closeNotice()
+        if sim.mode~=reason then replyUI:closeNotice() replyNotice=nil end
+        sim.count=nil
         if me then
             flush()
             policy,world=Policy.new(cfg,memory),World.new(n,cfg)
@@ -55,7 +59,31 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
     local function status()
         local count=0
         for _ in pairs(n.failed) do count+=1 end
-        return string.format("%s | %d people | %d skipped | %d unavailable calls",sim.mode,sim.count or 0,sim.skips,count)
+        local line=sim.mode
+        if sim.count~=nil then line..=string.format(" | %d %s nearby",sim.count,if sim.count==1 then "person" else "people") end
+        if sim.skips>0 or count>0 then
+            line..=string.format(" | %d skipped | %d unavailable",sim.skips,count)
+        elseif sim.count~=nil then
+            line..=" | "..cfg.keys.call.." Call 911"
+        end
+        return line
+    end
+    local function respond(cmd,message,logOnly)
+        if cmd~="status" and cmd~="call" then return end
+        local title=if cmd=="call" then "Fair Witness  /  911" else "Fair Witness  /  Status"
+        local channel="log only"
+        if not logOnly then
+            replyUI:closeNotice()
+            replyNotice={title=title,text=message,tag="reply"}
+            replyUI:show(replyNotice,keys,elapsed)
+            channel=if replyUI.subtitle then "subtitle" elseif replyUI.id then "tip" else "HUD fallback"
+        end
+        v.log("Fair Witness: "..cmd.." / "..message.." / "..channel)
+    end
+    local function pause(reason,logOnly)
+        local cmd=pending
+        reset(reason)
+        respond(cmd,reason..(if cmd=="call" then ". No call sent." else ". Return to free roam."),logOnly)
     end
     local function keyboardPressed(keyCode)
         -- Consume the edge while a modifier is held, even if it is released
@@ -91,42 +119,53 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
             flush()
         end
         if elapsed>=nextSave then nextSave=elapsed+5 flush() end
-        if not sim.enabled then return end
+        if replyNotice and elapsed>=replyUI.expires then replyUI:closeNotice() replyNotice=nil end
+        if not sim.enabled then
+            if keyboardPressed(cfg.keys.status) then respond("status",sim.mode) end
+            return
+        end
+        -- Read edges first so a guard can explain why a request was declined.
+        -- Never replay an input after a pause or a transition.
+        inputs()
         if sim.waiting then
-            local pressed=keyboardPressed(cfg.keys.status)
             if not sim.primed then
                 sim.primed=true
-                v.log("Fair Witness: standby tick OK. Press "..cfg.keys.status.." to start or restart the game.")
+                pending=nil
+                v.log("Fair Witness: standby tick OK. Press "..cfg.keys.status.." for status or "..cfg.keys.call.." for 911.")
                 return
             end
-            if not pressed then return end
+            if pending~="status" and pending~="call" then pending=nil return end
             sim.waiting=false
-            pending="status"
-            v.log("Fair Witness: activated by status key.")
+            v.log("Fair Witness: activated by "..pending.." key.")
         end
-        if not v.native.available() then reset("Waiting for game") return end
+        if not v.native.available() then pause("Waiting for game",true) return end
         local timer=n.call("clock")
-        if not timer then reset("Clock unavailable") return end
-        if lastTimer==timer then return end
-        if lastTimer and (timer<lastTimer or timer-lastTimer>3000) then reset("World changed") end
-        lastTimer=timer
-        if n.call("loading")~=false or v.story.is_mission_active()~=false or n.call("cutscene")~=false or n.call("swapping")~=false then
-            reset("Story paused")
+        if not timer then pause("Clock unavailable",true) return end
+        if lastTimer==timer then
+            respond(pending,if pending=="call" then "Game paused. No call sent." else "Game paused. Resume free roam.")
+            pending=nil
             return
         end
+        if lastTimer and (timer<lastTimer or timer-lastTimer>3000) then pause("World changed") return end
+        lastTimer=timer
+        if n.call("loading")~=false then pause("Loading",true) return end
+        if v.story.is_mission_active()~=false then pause("Mission active") return end
+        if n.call("cutscene")~=false then pause("Cutscene active") return end
+        if n.call("swapping")~=false then pause("Player changing") return end
         local player=n.call("ped")
         local pid=n.call("pid")
-        if not n.live(player) or not pid or pid<0 or n.call("control",pid)~=true
+        if not n.live(player) or type(pid)~="number" or pid<0 or pid>31
             or n.call("dead",player)~=false or n.call("down",player)~=false then
-            reset("Control paused")
+            pause("Player unavailable")
             return
         end
-        if n.call("networked",player)~=0 then reset("Story mode only") return end
-        if me and me~=player then reset("Player changed") end
+        if n.call("networked",player)~=0 then pause("Story mode only",true) return end
+        local control=n.controlState(pid,player)
+        if not control then pause("Control paused") return end
+        if me and me~=player then pause("Player changed") return end
         me=player
         local answer=ui:poll(elapsed)
-        if answer then pending=answer end
-        inputs()
+        if answer and not pending then pending=answer end
         shot=shot or n.call("shot",me)==true
         -- A held trigger must not cause full scene scans on every rendered frame.
         -- Latch a one-frame shot for the next sample.
@@ -136,7 +175,9 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
         shot=false
         if not f then
             sim.mode="No scene data"
+            sim.count=nil
             notice=nil
+            respond(pending,if pending=="call" then "No scene data. No call sent." else "No scene data. Check VISE and game build.")
             pending=nil
             queue={}
             if world.failures==1 then
@@ -153,15 +194,19 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
             return
         end
         if lastPos and ((lastPos.x-f.me.pos.x)^2+(lastPos.y-f.me.pos.y)^2>150^2 or f.hours<lastHour) then
-            reset("Scene changed")
+            pause("Scene changed")
             return
         end
         lastPos,lastHour=f.me.pos,f.hours
         sim.mode=if sim.preview then "Observe only" else "Free roam"
         sim.count=#f.list-1
+        if not sim.verified then
+            sim.verified=true
+            v.log("Fair Witness: scene ready / "..sim.mode.." / "..sim.count.." nearby / "..control)
+        end
         for _,e in ipairs(queue) do table.insert(f.events,e) end
         queue={}
-        local commands,note=policy:step(f,pending)
+        local commands,note,callReply=policy:step(f,pending)
         notice=note
         -- Native correction is a request. If the game keeps the wanted case
         -- alive, make that visible and never retry with a broader operation.
@@ -173,11 +218,6 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
             end
             followup=nil
         end
-        if pending=="status" then
-            policy:note("Fair Witness  /  Status",status(),11,3.8,"status")
-            notice=policy.notice
-        end
-        pending=nil
         for _,cmd in ipairs(commands) do
             sim.total+=1
             if not sim.preview then
@@ -187,8 +227,8 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
                 elseif not applied then
                     sim.skips+=1
                     if sim.skips<=4 then v.log("Fair Witness: skipped "..cmd.kind.." / "..tostring(reason)) end
-                    if cmd.kind=="dispatch" then
-                        policy:note("911  /  Request logged","No available response. Get clear of the scene.",9,4,"phone")
+                    if cmd.kind=="dispatch" or (cmd.kind=="approach" and cmd.target==me) then
+                        callReply="No available response. Get clear of the scene."
                     elseif cmd.kind=="correct" then
                         policy:note("Statement recorded","Could not isolate the report. Existing heat left alone.",9,4,"unconfirmed")
                     end
@@ -196,6 +236,7 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
                 end
             end
         end
+        if pending=="status" or pending=="call" then sim.welcomed=true end
         if sim.total==0 and not sim.welcomed then
             sim.welcomed=true
             policy:note("Fair Witness  /  Ready",string.format("%s Call 911   %s Explain   %s Witness   %s Leave   %s Status",
@@ -203,6 +244,9 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
             notice=policy.notice
         end
         ui:show(notice,keys,elapsed)
+        if pending=="status" then respond("status",status())
+        elseif pending=="call" then respond("call",callReply or "No unit requested.") end
+        pending=nil
     end
     -- Optional game-event providers can contribute only these named facts.
     -- No raw native calls, persistence keys or policy actions enter this API.
@@ -228,7 +272,8 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
     end)
     if v.ui and v.ui.on_hud then
         pcall(v.ui.on_hud,function()
-            if ui.fallback and sim.enabled and notice then Hud.draw(v.ui,notice,keys,sim.preview) end
+            if replyUI.fallback and replyNotice then Hud.draw(v.ui,replyNotice,keys,sim.preview)
+            elseif ui.fallback and sim.enabled and notice then Hud.draw(v.ui,notice,keys,sim.preview) end
         end)
     end
     local confirm=false
@@ -250,10 +295,10 @@ function Host.start(v,cfg,Native,World,Memory,Policy,Actions,Hud,Interface)
         end)
     end
     v.on_unload(function(reason)
-        if reason~="shutdown" then ui:close() end
+        if reason~="shutdown" then ui:close() replyUI:close() end
         flush()
     end)
-    v.log("Fair Witness 0.1.1 loaded / "..(if sim.waiting then "standby" else "single-player free roam"))
+    v.log("Fair Witness 0.1.2 loaded / "..(if sim.waiting then "standby" else "single-player free roam"))
     return sim
 end
 return Host

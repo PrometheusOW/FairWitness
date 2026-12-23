@@ -68,7 +68,9 @@ check("Mission, cutscene, loss of control and unavailable native host pause inte
         if mode=="unknown" then h.mission=nil
         else h[mode]=mode~="control" and mode~="available" end
         h.punch() h.tick("6") h.ko() h.tick("7")
-        eq(#h.writes,0) eq(h.current,nil)
+        eq(#h.writes,0)
+        if mode=="networked" or mode=="available" then eq(h.current,nil)
+        else assert(h.current.body:find("No call sent")) end
         h.mission=false h.control=true h.cutscene=false h.available=true h.swapping=false h.networked=false h.tick()
         eq(h.sim.mode,"Free roam") eq(h.write(correction),nil)
     end

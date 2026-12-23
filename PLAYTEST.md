@@ -1,11 +1,11 @@
 # Fair Witness • First playtest
 
-Use a separate story save for testing. Start on build 1.0.2.1 with the usual VISE runtime, in free roam, with no pending crime. Keep the same character and location when comparing outcomes. These are expected results for testing. No live playtest has been recorded yet.
+Use a separate story save for testing. Start on build 1.0.2.1 with the usual VISE runtime, in free roam, with no pending crime. Keep the same character and location when comparing outcomes. These are expected results for testing. Live police behavior still needs verification.
 
 ## Start with the controls
 
-1. Walk outside and press **0**. Look for **Free roam** and a count of nearby people. If you see **Observe only**, police tasks and corrections are disabled. The count can be zero on an empty street.
-2. Check the in-game phone for **911**. Try **6** if the phone interface is unavailable. An empty call should never name a random suspect. A second call within 12 seconds should display a cooldown message.
+1. Walk outside and tap **0** on the top row with no modifiers held. Look for **Free roam** and a count of nearby people. If you see **Observe only**, police tasks and corrections are disabled. The count can be zero on an empty street.
+2. Tap **6** while the status message is visible. Look for a new **911** message in its place. With no threat or free officer, expect **No unit sent**. A second call within 12 seconds should display a cooldown message. You can also try the in-game **911** contact.
 3. Enter a mission or switch characters. The previous scene should be discarded. Check **0** again in free roam.
 
 ## Compare the same incident under different conditions
@@ -23,6 +23,6 @@ Use a separate story save for testing. Start on build 1.0.2.1 with the usual VIS
 
 ## If something differs
 
-Record the incident, starting stars, who could see the first act, the exact message, the final wanted display and the **0** counters. A skipped request means the mod withheld an action or the game rejected one. An unavailable function means a native call failed repeatedly. Look for lines containing `Fair Witness` in the VISE log. There is no need to share a game save.
+Record the incident, starting stars, who could see the first act, the exact message, the final wanted display and the **0** counters. A skipped request means the mod withheld an action or the game rejected one. An unavailable function means a native call failed repeatedly. In `vise.log`, look for `Fair Witness: scene ready`, then `Fair Witness: status /` and `Fair Witness: call /`. The last part of each reply indicates which display method accepted it. A standby line alone confirms only that VISE loaded the file. There is no need to share a game save.
 
 For a comparison without any mod actions, switch to `observeOnly = true` in the script and restart. For a completely unmodified comparison, close the game and move this script outside the scripts folder.

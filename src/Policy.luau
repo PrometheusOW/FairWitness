@@ -285,30 +285,31 @@ end
 
 function Policy:phone(f,request)
     if self.now<self.nextCall then
-        self:note("911","A call was just placed. Keep the line clear.",8,3,"phone")
-        return
+        return string.format("Please wait %d seconds before calling again.",math.ceil(self.nextCall-self.now))
     end
     self.nextCall=self.now+12
     local cop,range=closestCop(f,f.me,true,function(w) return not self.assignments[w.id] end)
     if f.additional or self.now<self.blockedUntil or f.arrest then
-        self:note("911  /  Call logged","An investigation is in progress. Your call does not close it.",8,3.8,"phone")
-        return
+        return "Investigation in progress. No new unit requested."
     end
     if request then request.called=true end
     if cop and f.wanted==0 and range>6 and self.now>=self.nextTask then
         out(self,"approach",cop.id,f.me.id)
         self.nextTask=self.now+1
+        return "Asked a nearby officer to come to you. Stay clear."
     elseif not cop and request and not request.ordered and request.lastKnown and self.now-request.lastReport<5
         and self.now>=self.nextPatrol and f.wanted==0 then
         local suspect=relevant(f,request)
         if suspect and suspect.safe and not suspect.cop and not suspect.ally and not request.traffic then
             out(self,"dispatch",suspect.id,nil,{pos=request.lastKnown})
             self.nextPatrol=self.now+25
+            return "Unit requested for the reported threat. Stay clear."
         end
     end
-    self:note("911  /  Call logged", if cop then "Patrol nearby. Lower your weapon and stay clear."
-        elseif not request then "No identified threat or free patrol. No accusation made."
-        else "Last sighting passed on. A response is not guaranteed.",8,3.8,"phone")
+    if cop then return "Officer nearby. Lower your weapon and stay clear." end
+    if not request then return "No identified threat or available patrol. No unit sent." end
+    if request.ordered then return "Police are already responding to this incident." end
+    return "Report logged. No additional unit available."
 end
 
 function Policy:resolve(f,s,a,reason)
@@ -572,7 +573,7 @@ function Policy:step(f,input)
         end
     end
     local request=self:patrol(f)
-    if input=="call" then self:phone(f,request) end
+    local reply=if input=="call" then self:phone(f,request) else nil
     if primary then
         self:review(f,primary,relevant(f,primary),input)
         for _,s in pairs(self.cases) do
@@ -619,7 +620,7 @@ function Policy:step(f,input)
     end
     self:search(f)
     self.previousClean=clean(f)
-    return self.commands,self.notice
+    return self.commands,self.notice,reply
 end
 
 return Policy

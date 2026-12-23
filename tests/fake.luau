@@ -37,6 +37,12 @@ local function fakeHost()
         if key=="PLAYER_PED_ID" then return h.p.id
         elseif key=="GET_PLAYER_INDEX" then return 0
         elseif key=="IS_PLAYER_CONTROL_ON" then return h.control
+        elseif key=="IS_PLAYER_PLAYING" then return h.playing==true
+        elseif key=="GET_PLAYER_PED" then return if h.different then h.a.id else h.p.id
+        elseif key=="IS_PED_A_PLAYER" then return one==h.p.id and not h.nonplayer
+        elseif key=="IS_GAMEPLAY_CAM_RENDERING" then return h.gameplayCam==true
+        elseif key=="IS_SCREEN_FADED_OUT" then return h.faded==true
+        elseif key=="IS_PLAYER_TELEPORT_ACTIVE" then return h.teleport==true
         elseif key=="GET_GAME_TIMER" then return h.time*1000
         elseif key=="_IS_CUTSCENE_PLAYING" then return h.cutscene==true
         elseif key=="GET_IS_LOADING_SCREEN_ACTIVE" then return h.loading==true
